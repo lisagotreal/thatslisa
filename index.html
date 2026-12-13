@@ -818,8 +818,11 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
   }
   const isM=()=>innerWidth<=900;
   function dims(){const r=heroIn.getBoundingClientRect(),a=art.getBoundingClientRect();const m=isM();const x0=m?0:(a.left-r.left-10),y0=m?(a.top-r.top-35):0;return{W:r.width-x0,H:m?(a.height+70):r.height,x0,y0,r,a}}
-  function slotPos(i,idx){const {W,H,x0,y0}=dims();const S=isM()?SLOTS_M:SLOTS;const s=S[idx%S.length];const c=chips[i];const w=c.offsetWidth,h=c.offsetHeight;
-    const fx=isM()?s[0]:.1+s[0]*.78,fy=isM()?s[1]:.09+s[1]*.8;let X=x0+fx*W-w/2;if(isM())X=Math.max(4,Math.min(X,x0+W-w-4));return {x:X,y:y0+fy*H-h/2}}
+  const NN=()=>isM()?8:CH.length;
+  function arcPt(idx){const {r,a}=dims();const n=NN();const cx=a.left-r.left+a.width*.52,cy=a.top-r.top+a.height*.5;
+    const Rx=a.width*(isM()?.5:.56),Ry=a.height*(isM()?.42:.4);const t=.14+.72*(idx/(n-1));const th=Math.PI+Math.PI*t;const k=idx%2?.74:1;
+    return {x:cx+Math.cos(th)*Rx*k,y:cy+Math.sin(th)*Ry*k,cx,cy}}
+  function slotPos(i,idx){const c=chips[i];const w=c.offsetWidth,h=c.offsetHeight;const p=arcPt(idx);return {x:p.x-w/2,y:p.y-h/2}}
   const rot=i=>((i*37)%13-6)*0.9;
   function place(i,idx,dur,delay){const c=chips[i];const p=slotPos(i,idx);
     c.style.transition=`transform ${dur}ms cubic-bezier(.6,.05,.25,1) ${delay||0}ms, opacity .5s ease ${delay||0}ms`;
@@ -835,7 +838,7 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
   function finalState(){
     clear();running=false;
     art.style.transition='none';art.style.transform='none';
-    chips.forEach(c=>{c.style.transition='none';c.style.opacity=0;c.style.display='none'});
+    chips.forEach(c=>{c.getAnimations().forEach(x=>x.cancel());c.style.transition='none';c.style.opacity=0;c.style.display='none'});
     document.querySelectorAll('.art .dd').forEach(d=>{d.getAnimations().forEach(a=>a.cancel());d.style.opacity=1;d.style.transform='';d.classList.add('fl')});
     hero.classList.add('done');drawLines();
     requestAnimationFrame(()=>{art.style.transition=''});
@@ -847,7 +850,7 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
     build();assign=chips.map((_,i)=>i);
     art.style.transition='none';setDx(true);
     chips.forEach(c=>{c.style.display='';c.style.opacity=0});
-    chips.forEach((_,i)=>{const c=chips[i];c.style.transition='none';const p=slotPos(i,i);c.style.transform=`translate(${p.x}px,${p.y+14}px) scale(.9)`});
+    chips.forEach((c)=>{c.style.transition='none'});
     void art.offsetWidth;art.style.transition='';
   }
   function drawLines(){
@@ -861,29 +864,37 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
   function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   function intro(){
     running=true;reset();
-    const n=isM()?8:CH.length;
+    const n=NN();
     chips.forEach((c,i)=>{if(i>=n){c.style.display='none'}});
-    // 1. chips drift in
-    T(()=>chips.forEach((c,i)=>{if(i<n){c.style.opacity=1;place(i,assign[i],700,i*45)}}),80);
-    // 2. shuffle
-    (isM()?[1200]:[1000,1700]).forEach(ms=>T(()=>{const idx=shuffle([...Array(n).keys()]);idx.forEach((slot,i)=>{assign[i]=slot;place(i,slot,620,i*12)})},ms));
-    // 3. absorb into brain
-    T(()=>{const b=brain();
-      chips.forEach((c,i)=>{if(i>=n)return;const w=c.offsetWidth,h=c.offsetHeight;
-        c.style.transition=`transform .85s cubic-bezier(.55,0,.8,.4) ${i*55}ms, opacity .85s ease ${i*55}ms`;
-        c.style.transform=`translate(${b.x-w/2}px,${b.y-h/2}px) scale(.12) rotate(${200+i*20}deg)`;c.style.opacity=0});
-      T(()=>{glow.classList.add('on');person.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:520,easing:'ease-out'})},520);
-    },2450);
-    // 4. ideas pop out
-    T(()=>{const b=brain();const a=art.getBoundingClientRect(),r=heroIn.getBoundingClientRect();
+    // 1. icons pop in one by one along the arc above the head
+    const GAP=95;
+    chips.forEach((c,i)=>{if(i>=n)return;
+      T(()=>{const p=slotPos(i,i);c.style.transition='none';c.style.transform=`translate(${p.x}px,${p.y+12}px) scale(.4)`;void c.offsetWidth;
+        c.style.transition='transform .42s cubic-bezier(.34,1.56,.5,1), opacity .3s ease';c.style.opacity=1;c.style.transform=`translate(${p.x}px,${p.y}px) scale(1)`},150+i*GAP)});
+    // 2. they stream into the head in a single line, like ants
+    const tS=150+n*GAP+420,STG=85,DUR=760;
+    T(()=>{const b=brain();const {r,a}=dims();const F={x:a.left-r.left+a.width*.52,y:a.top-r.top+a.height*.5-a.height*(isM()?.30:.27)};
+      chips.forEach((c,i)=>{if(i>=n)return;const w=c.offsetWidth,h=c.offsetHeight;const p=slotPos(i,i);
+        c.style.transition='none';
+        const an=c.animate([
+          {transform:`translate(${p.x}px,${p.y}px) scale(1)`,opacity:1,offset:0},
+          {transform:`translate(${F.x-w/2}px,${F.y-h/2}px) scale(.85)`,opacity:1,offset:.5,easing:'cubic-bezier(.5,0,.9,.6)'},
+          {transform:`translate(${b.x-w/2}px,${b.y-h/2}px) scale(.12)`,opacity:0,offset:1}
+        ],{duration:DUR,delay:i*STG,easing:'cubic-bezier(.45,0,.55,1)',fill:'forwards'});
+      });
+    },tS);
+    const tEnd=tS+(n-1)*STG+DUR;
+    T(()=>{glow.classList.add('on');person.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:520,easing:'ease-out'})},tEnd-260);
+    // 3. ideas pop out
+    T(()=>{const b=brain();const r=heroIn.getBoundingClientRect();
       document.querySelectorAll('.art .dd').forEach((d,i)=>{const dr=d.getBoundingClientRect();
         const dx=(b.x+r.left)-(dr.left+dr.width/2),dy=(b.y+r.top)-(dr.top+dr.height/2);
         const an=d.animate([{transform:`translate(${dx}px,${dy}px) scale(.05) rotate(-70deg)`,opacity:0},{transform:'none',opacity:1}],{duration:760,delay:i*85,easing:'cubic-bezier(.34,1.5,.5,1)',fill:'both'});
         an.onfinish=()=>{d.style.opacity=1;an.cancel();d.classList.add('fl');drawLines()};
       });
-    },3400);
-    // 5. slide right + headline opens
-    T(()=>{art.style.transform='none';hero.classList.add('done');running=false;chips.forEach(c=>c.style.display='none')},4200);
+    },tEnd);
+    // 4. headline opens
+    T(()=>{chips.forEach(c=>{c.getAnimations().forEach(x=>x.cancel());c.style.display='none'});art.style.transform='none';hero.classList.add('done');running=false},tEnd+900);
   }
   $('#skip').addEventListener('click',finalState);
   addEventListener('resize',()=>{if(hero.classList.contains('done'))return;if(!running)return;chips.forEach((c,i)=>place(i,assign[i],0,0));setDx(true)});
