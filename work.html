@@ -71,6 +71,10 @@ h1 .w{display:inline-block}
 .glow.on{animation:pulse 1s ease-out 2}
 .chips{position:absolute;inset:0;pointer-events:none;z-index:3}
 .chip{position:absolute;left:0;top:0;will-change:transform;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(20,20,20,.05),0 8px 20px rgba(20,20,20,.07);font-size:12.5px;font-weight:500;color:#33322e;opacity:0;white-space:nowrap}
+.chip.dot{width:56px;height:56px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(20,20,20,.06);overflow:hidden}
+.chip.dot svg{width:30px;height:30px}
+.chip.dot span.t{font:700 22px var(--sans)}
+@media (max-width:900px){.chip.dot{width:44px;height:44px}.chip.dot svg{width:24px;height:24px}.chip.dot span.t{font-size:18px}}
 .chip.tab{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 9px}
 .chip .fav{width:16px;height:16px;border-radius:5px;flex:none;display:block}
 .chip .x{color:#b4b2ab;margin-left:6px;font-weight:400}
@@ -481,6 +485,7 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
   html{scroll-behavior:auto}
   *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+.seeall{text-align:center;padding:36px 0 8px}
 </style>
 <style>
 .work-hero{padding:64px 0 10px}
@@ -517,7 +522,7 @@ h2{font-weight:650;font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spac
 </head><body>
 <nav id="nav"><div class="nav-in">
   <a class="brand" href="index.html"><b>MR</b>Monalisa Roy</a>
-  <div class="nav-links"><a href="index.html#work">Case studies</a><a href="work.html">Work</a><a href="Monalisa-Roy-Resume.pdf" target="_blank" rel="noopener">Resume</a><a href="https://www.linkedin.com/in/monalisa-roy-content-marketer/" target="_blank" rel="noopener">LinkedIn</a></div>
+  <div class="nav-links"><a href="case-studies.html">Case studies</a><a href="work.html">Work</a><a href="Monalisa-Roy-Resume.pdf" target="_blank" rel="noopener">Resume</a><a href="https://www.linkedin.com/in/monalisa-roy-content-marketer/" target="_blank" rel="noopener">LinkedIn</a></div>
   <a class="btn sm" href="https://calendar.app.google/4CzwXn6Shx5FQZ4f7" target="_blank" rel="noopener">Hire me</a>
 </div></nav>
 <main class="work-main">
